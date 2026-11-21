@@ -207,7 +207,7 @@ export default function HistorialAcademico() {
                       <tr key={r.id} className="border-b hover:bg-purple-50">
                         <td className="py-3 px-6 font-medium">{r.materia}</td>
                         <td className="py-3 px-4 text-center">
-                          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${r.tipo === "Bachillerato" ? "bg-red-100 text-red-700" : r.tipo === "Secundaria" ? "bg-indigo-100 text-indigo-700" : "bg-blue-100 text-blue-700"}`}>
+                          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${r.tipo === "Bachillerato" ? "bg-red-100 text-red-700" : r.tipo === "Secundaria" ? "bg-indigo-100 text-indigo-700" : r.tipo === "Preparatoria Virtual" ? "bg-cyan-100 text-cyan-800" : "bg-blue-100 text-blue-700"}`}>
                             {r.tipo}
                           </span>
                         </td>

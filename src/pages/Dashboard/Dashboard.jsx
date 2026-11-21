@@ -15,6 +15,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { supabase } from "../../supabaseClient";
 import { isSeguimientoEmocionalHabilitado } from "../../utils/featureFlags";
+import { esSedeVirtual, SEDE_VIRTUAL_NOMBRE } from "../../utils/nivelesActivos.js";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -72,7 +73,18 @@ export default function Dashboard() {
       return;
     }
 
-    setAlumno(alumnoData);
+    // v2.0: si el alumno está inscrito en algún grupo de la sede Virtual, se
+    // le muestra el badge "Virtual" además de su sede de origen. Solo
+    // informativo — si falla la consulta, simplemente no se muestra.
+    const { data: gruposAlumno } = await supabase
+      .from("grupo_alumnos")
+      .select("grupos(sedes(nombre))")
+      .eq("id_alumno", userId);
+    const estaEnVirtual = (gruposAlumno || []).some((g) =>
+      esSedeVirtual(g.grupos?.sedes?.nombre)
+    );
+
+    setAlumno({ ...alumnoData, estaEnVirtual });
     setLoading(false);
   };
 
@@ -341,9 +353,14 @@ export default function Dashboard() {
                 Bienvenido, <span className="text-purple-700">{nombreCompleto}</span>
               </h2>
                <p className="text-gray-500 mt-1">{alumno?.correo}</p>
-              {alumno?.sedes?.nombre && (
-                <span className="inline-block mt-1 text-xs font-semibold bg-purple-50 text-purple-700 px-3 py-1 rounded-full">
+              {alumno?.sedes?.nombre && !esSedeVirtual(alumno.sedes.nombre) && (
+                <span className="inline-block mt-1 mr-2 text-xs font-semibold bg-purple-50 text-purple-700 px-3 py-1 rounded-full">
                   {alumno.sedes.nombre}
+                </span>
+              )}
+              {(alumno?.estaEnVirtual || esSedeVirtual(alumno?.sedes?.nombre)) && (
+                <span className="inline-block mt-1 text-xs font-semibold bg-cyan-100 text-cyan-800 px-3 py-1 rounded-full">
+                  {SEDE_VIRTUAL_NOMBRE}
                 </span>
               )}
             </div>
