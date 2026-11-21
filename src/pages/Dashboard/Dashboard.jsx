@@ -15,7 +15,13 @@ import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { supabase } from "../../supabaseClient";
 import { isSeguimientoEmocionalHabilitado } from "../../utils/featureFlags";
-import { esSedeVirtual, SEDE_VIRTUAL_NOMBRE } from "../../utils/nivelesActivos.js";
+import {
+  esSedeVirtual,
+  esModalidadVirtual,
+  modalidadDe,
+  MODALIDADES,
+  SEDE_VIRTUAL_NOMBRE,
+} from "../../utils/nivelesActivos.js";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -78,13 +84,17 @@ export default function Dashboard() {
     // informativo — si falla la consulta, simplemente no se muestra.
     const { data: gruposAlumno } = await supabase
       .from("grupo_alumnos")
-      .select("grupos(sedes(nombre))")
+      .select("grupos(tipo, sedes(nombre), carrera(nombre))")
       .eq("id_alumno", userId);
-    const estaEnVirtual = (gruposAlumno || []).some((g) =>
-      esSedeVirtual(g.grupos?.sedes?.nombre)
-    );
+    // Modalidad virtual del alumno (Universidad Virtual / Preparatoria Virtual), si tiene.
+    const grupoVirtual = (gruposAlumno || [])
+      .map((g) => g.grupos)
+      .find((g) => g && esModalidadVirtual(modalidadDe({ tipo: g.tipo, sede_nombre: g.sedes?.nombre, carrera_nombre: g.carrera?.nombre })));
+    const modalidadVirtual = grupoVirtual
+      ? modalidadDe({ tipo: grupoVirtual.tipo, sede_nombre: grupoVirtual.sedes?.nombre, carrera_nombre: grupoVirtual.carrera?.nombre })
+      : null;
 
-    setAlumno({ ...alumnoData, estaEnVirtual });
+    setAlumno({ ...alumnoData, modalidadVirtual });
     setLoading(false);
   };
 
@@ -358,9 +368,13 @@ export default function Dashboard() {
                   {alumno.sedes.nombre}
                 </span>
               )}
-              {(alumno?.estaEnVirtual || esSedeVirtual(alumno?.sedes?.nombre)) && (
-                <span className="inline-block mt-1 text-xs font-semibold bg-cyan-100 text-cyan-800 px-3 py-1 rounded-full">
-                  {SEDE_VIRTUAL_NOMBRE}
+              {(alumno?.modalidadVirtual || esSedeVirtual(alumno?.sedes?.nombre)) && (
+                <span
+                  className={`inline-block mt-1 text-xs font-semibold px-3 py-1 rounded-full ${
+                    MODALIDADES[alumno?.modalidadVirtual]?.badge ?? "bg-cyan-100 text-cyan-800"
+                  }`}
+                >
+                  {MODALIDADES[alumno?.modalidadVirtual]?.label ?? SEDE_VIRTUAL_NOMBRE}
                 </span>
               )}
             </div>
